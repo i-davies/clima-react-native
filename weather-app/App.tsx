@@ -1,20 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  StyleSheet, 
-  Text, 
-  View, 
-  TextInput, 
-  TouchableOpacity, 
-  ActivityIndicator, 
-  SafeAreaView, 
+import {
+  StyleSheet,
+  Text,
+  View,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+  SafeAreaView,
   Keyboard,
-  Alert 
+  Alert
 } from 'react-native';
 
 // CONFIGURAÇÃO DA API (Importa o IP centralizado)
 import { API_URL } from './src/utils/api';
 
-import { OfflineAlert, PremiumWeatherCard }  from './src/components'
+import { OfflineAlert, PremiumWeatherCard } from './src/components'
 
 // TODO 1: Importar o AsyncStorage
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -125,7 +125,7 @@ export default function App() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        
+
         {/* Título do Aplicativo */}
         <Text style={styles.title}>Clima 🌦️</Text>
         <Text style={styles.subtitle}>TypeScript, Persistência e API REST</Text>
@@ -150,8 +150,19 @@ export default function App() {
 
         {clima && !carregando && (
           <View style={{ width: '100%' }}>
-                <OfflineAlert isOffline={offline} />
-            <PremiumWeatherCard clima={clima} />
+            <OfflineAlert isOffline={offline} />
+
+            {/* SimpleCard */}
+            <View style={styles.simpleCard}>
+              <Text style={styles.simpleCity}>{clima.cidade}</Text>
+              <Text style={styles.simpleTemp}>{clima.temperatura}°C</Text>
+              <Text style={styles.simpleCond}>{clima.condicao}</Text>
+              <Text style={styles.simpleTime}>
+                Atualizado: {new Date(clima.dataAtualizacao).toLocaleString('pt-BR')}
+              </Text>
+            </View>
+
+            {/* <PremiumWeatherCard clima={clima} /> */}
           </View>
         )}
 
@@ -174,7 +185,7 @@ export default function App() {
 
         {/* Botão para Limpar Cache (demonstração de persistência) */}
         <TouchableOpacity style={styles.clearButton} onPress={limparCache}>
-          <Text style={styles.clearButtonText}>🗑️ Limpar Cache Local</Text>
+          <Text style={styles.clearButtonText}> Limpar Cache Local</Text>
         </TouchableOpacity>
 
       </View>
@@ -259,7 +270,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
-  
+
   // Estilos Simples codificados durante a aula
   simpleCard: {
     width: '100%',
