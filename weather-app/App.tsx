@@ -11,7 +11,7 @@ import {
   Alert
 } from 'react-native';
 
-// CONFIGURAÇÃO DA API (Importa o IP centralizado)
+// CONFIGURAÇÃO DA API
 import { API_URL } from './src/utils/api';
 
 import { OfflineAlert, PremiumWeatherCard } from './src/components'
@@ -33,7 +33,7 @@ export interface Clima {
 const API_TIMEOUT_MS: number = 1000;
 
 export default function App() {
-  // Campo de busca (já inicializado para facilitar a digitação)
+  // Campo de busca
   const [cidadeBusca, setCidadeBusca] = useState<string>('Registro');
 
   // TODO 2: Criar os hooks de estado tipados (clima, carregando, offline)
@@ -50,7 +50,7 @@ export default function App() {
   const carregarDados = async (): Promise<void> => {
     setCarregando(true);
     try {
-      // Cria um AbortController com timeout para não ficar esperando
+      // AbortController com timeout para não ficar esperando
       // indefinidamente quando a API estiver offline
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
@@ -89,7 +89,7 @@ export default function App() {
     }
   };
 
-  // Função para limpar todo o AsyncStorage (para demonstrar persistência)
+  // Função para limpar todo o AsyncStorage
   const limparCache = async (): Promise<void> => {
     Alert.alert(
       'Limpar Cache',
@@ -103,7 +103,7 @@ export default function App() {
             await AsyncStorage.clear();
             setClima(null);
             setOffline(false);
-            Alert.alert('Cache Limpo', 'Todos os dados locais foram removidos. Agora, ao buscar sem a API, nenhum dado será exibido.');
+            Alert.alert('Cache Limpo', 'Todos os dados locais foram removidos. O cache inicial será repopulado ao reabrir o app.');
           },
         },
       ]
@@ -111,9 +111,88 @@ export default function App() {
   };
 
 
-  // TODO 6: Criar o useEffect como gatilho inicial
+  // Dados pré-carregados para garantir funcionamento offline na primeira execução
+  const seedCacheInicial = async (): Promise<void> => {
+    const SEED_KEY = '@clima_cache_seeded';
+    const populado = await AsyncStorage.getItem(SEED_KEY);
+    if (populado) return; // Já foi populado anteriormente
+
+    const dadosSeed: Record<string, Clima> = {
+      'registro': {
+        cidade: 'Registro', temperatura: 21, condicao: 'Nublado',
+        umidade: 82, vento: 6, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'florianopolis': {
+        cidade: 'Florianópolis', temperatura: 22, condicao: 'Ensolarado',
+        umidade: 65, vento: 12, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'sao paulo': {
+        cidade: 'São Paulo', temperatura: 19, condicao: 'Garoa',
+        umidade: 85, vento: 15, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'rio de janeiro': {
+        cidade: 'Rio de Janeiro', temperatura: 28, condicao: 'Ensolarado',
+        umidade: 60, vento: 10, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'porto alegre': {
+        cidade: 'Porto Alegre', temperatura: 15, condicao: 'Nublado',
+        umidade: 78, vento: 20, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'belo horizonte': {
+        cidade: 'Belo Horizonte', temperatura: 24, condicao: 'Limpo',
+        umidade: 50, vento: 8, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'curitiba': {
+        cidade: 'Curitiba', temperatura: 14, condicao: 'Chuvoso',
+        umidade: 90, vento: 18, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'brasilia': {
+        cidade: 'Brasília', temperatura: 26, condicao: 'Ensolarado',
+        umidade: 35, vento: 7, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'salvador': {
+        cidade: 'Salvador', temperatura: 27, condicao: 'Parcialmente Nublado',
+        umidade: 72, vento: 14, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'recife': {
+        cidade: 'Recife', temperatura: 29, condicao: 'Ensolarado',
+        umidade: 68, vento: 16, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'manaus': {
+        cidade: 'Manaus', temperatura: 33, condicao: 'Chuvoso',
+        umidade: 92, vento: 5, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'fortaleza': {
+        cidade: 'Fortaleza', temperatura: 30, condicao: 'Ensolarado',
+        umidade: 55, vento: 22, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'goiania': {
+        cidade: 'Goiânia', temperatura: 25, condicao: 'Limpo',
+        umidade: 40, vento: 9, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'santos': {
+        cidade: 'Santos', temperatura: 23, condicao: 'Parcialmente Nublado',
+        umidade: 75, vento: 13, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+      'campinas': {
+        cidade: 'Campinas', temperatura: 20, condicao: 'Garoa',
+        umidade: 80, vento: 11, dataAtualizacao: '00:00:00 (cache inicial)',
+      },
+    };
+
+    // Grava todos os dados seed no AsyncStorage de uma vez
+    const pares: [string, string][] = Object.entries(dadosSeed).map(
+      ([chave, valor]) => [getCacheKey(chave), JSON.stringify(valor)]
+    );
+    await AsyncStorage.multiSet(pares);
+    await AsyncStorage.setItem(SEED_KEY, 'true');
+    console.log('Cache inicial populado com dados de seed para todas as cidades.');
+  };
+
+  // TODO 6: useEffect como gatilho inicial
   useEffect(() => {
-    carregarDados();
+    // Popula o cache seed primeiro e depois carrega os dados
+    seedCacheInicial().then(() => carregarDados());
   }, []);
 
 
@@ -152,17 +231,10 @@ export default function App() {
           <View style={{ width: '100%' }}>
             <OfflineAlert isOffline={offline} />
 
-            {/* SimpleCard */}
-            <View style={styles.simpleCard}>
-              <Text style={styles.simpleCity}>{clima.cidade}</Text>
-              <Text style={styles.simpleTemp}>{clima.temperatura}°C</Text>
-              <Text style={styles.simpleCond}>{clima.condicao}</Text>
-              <Text style={styles.simpleTime}>
-                Atualizado: {new Date(clima.dataAtualizacao).toLocaleString('pt-BR')}
-              </Text>
-            </View>
+            {/* TODO: Implementar SimpleCard */}
 
-            {/* <PremiumWeatherCard clima={clima} /> */}
+            {/* TODO: Implementar PremiumWeatherCard */}
+
           </View>
         )}
 
@@ -183,7 +255,7 @@ export default function App() {
           </View>
         )}
 
-        {/* Botão para Limpar Cache (demonstração de persistência) */}
+        {/* Botão para Limpar Cache*/}
         <TouchableOpacity style={styles.clearButton} onPress={limparCache}>
           <Text style={styles.clearButtonText}> Limpar Cache Local</Text>
         </TouchableOpacity>
@@ -271,7 +343,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  // Estilos Simples codificados durante a aula
+  // Estilos Simples
   simpleCard: {
     width: '100%',
     backgroundColor: '#f1f5f9',
